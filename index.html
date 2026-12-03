@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>성막 3D</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="canvas-root"></div>
+
+      <header id="hud-bar" class="glass">
+        <div class="brand">
+          <strong>성막 3D</strong>
+        </div>
+
+        <div id="quick-nav" class="btn-group" role="group" aria-label="빠른 이동">
+          <button class="btn subtle" data-jump="gate">동문</button>
+          <button class="btn subtle" data-jump="altar">번제단</button>
+          <button class="btn subtle" data-jump="holy">성소</button>
+          <button class="btn subtle" data-jump="most-holy">지성소</button>
+        </div>
+      </header>
+
+      <footer id="controls-tip" class="glass">
+        마우스 이동: 시선 회전 · WASD / 방향키: 걷기 · Shift: 빠르게
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
