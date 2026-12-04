@@ -26,6 +26,27 @@ body,
 
 #canvas-root canvas {
   display: block;
+  cursor: pointer;
+}
+
+#crosshair {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 246, 224, 0.9);
+  box-shadow: 0 0 0 1.5px rgba(24, 18, 13, 0.65);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+  z-index: 15;
+}
+
+body.pointer-locked #crosshair {
+  opacity: 1;
 }
 
 .glass {
@@ -83,6 +104,22 @@ body,
   background: rgba(255, 255, 255, 0.04);
   border-color: rgba(255, 255, 255, 0.16);
   color: var(--text-dim);
+}
+
+.btn.primary {
+  background: rgba(206, 128, 58, 0.34);
+  border-color: rgba(235, 194, 109, 0.72);
+  color: #fff6e2;
+  font-weight: 600;
+}
+
+.btn.primary:hover {
+  background: rgba(224, 146, 72, 0.5);
+}
+
+.btn.primary.active {
+  background: rgba(94, 152, 118, 0.35);
+  border-color: rgba(154, 219, 178, 0.65);
 }
 
 #controls-tip {

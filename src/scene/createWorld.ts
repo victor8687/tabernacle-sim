@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { COURTYARD } from '../config/dimensions.ts';
 
 export interface WorldContext {
@@ -22,6 +23,14 @@ export function createWorld(container: HTMLElement): WorldContext {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   container.appendChild(renderer.domElement);
+
+  // 금속 PBR 반사용 환경맵 (야외 모래·천이 과노출되지 않도록 강도 조절)
+  const pmremGenerator = new THREE.PMREMGenerator(renderer);
+  const envScene = new RoomEnvironment();
+  scene.environment = pmremGenerator.fromScene(envScene, 0.04).texture;
+  scene.environmentIntensity = 0.65;
+  envScene.dispose();
+  pmremGenerator.dispose();
 
   // 광야 태양광 + 반구광
   const hemi = new THREE.HemisphereLight(0xfff4dc, 0xb88b58, 0.78);

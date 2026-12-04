@@ -45,9 +45,9 @@ export const FURNISHINGS = {
     pos: { x: cubits(25), y: 0, z: 0 }, // +11.25m (동쪽 50×50 구역 중앙)
   },
   laver: {
-    // 성경 치수 미기재 → 추정치
-    radius: 0.68,
-    height: 1.1,
+    // 성경 치수 미기재 → 추정치 (사각 X자 받침 + 원형 대야)
+    radius: 0.75,
+    height: 0.845,
     pos: { x: cubits(5), y: 0, z: 0 }, // +2.25m (번제단과 회막 문 사이)
   },
   tableOfShowbread: {
@@ -77,3 +77,10 @@ export const FURNISHINGS = {
     pos: { x: TABERNACLE.mostHolyCenterX, y: 0, z: 0 }, // -15.75m (지성소 중앙)
   },
 } as const;
+
+export const NPCS = [
+  // 일반 제사장: 성막 뜰 안 (번제단과 물두멍 사이 남쪽)
+  { id: 'priest', role: 'priest' as const, pos: { x: 7.5, y: 0, z: 2.2 }, rotY: 1.95, radius: 0.36 },
+  // 대제사장: 성막(성소) 입구 앞 북쪽
+  { id: 'high-priest', role: 'high-priest' as const, pos: { x: -1.6, y: 0, z: -1.7 }, rotY: 1.25, radius: 0.36 },
+] as const;

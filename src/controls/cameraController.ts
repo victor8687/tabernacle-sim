@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { COURTYARD, EYE_HEIGHT } from '../config/dimensions.ts';
+import { buildWorldColliders, resolveCollisions } from './collision.ts';
 
-const LOOK_SENSITIVITY = 0.0042;
+const LOOK_SENSITIVITY = 0.0022;
 const MAX_PITCH = THREE.MathUtils.degToRad(80);
-const EDGE_ZONE_PX = 36;
-const EDGE_TURN_SPEED = 1.65; // rad/s near left/right viewport edge
+const MAX_MOUSE_STEP = 120; // Pointer Lock 진입/복귀 시 브라우저 급점프(spike) 방지
 const WALK_SPEED = 4.5;
 const SPRINT_SPEED = 8.5;
+const JUMP_VELOCITY = 6.2;
+const GRAVITY = 18;
 
 export interface CameraController {
   teleport: (x: number, z: number, lookAtX?: number, lookAtZ?: number) => void;
@@ -15,6 +17,20 @@ export interface CameraController {
 
 export function yawForLookAt(fromX: number, fromZ: number, targetX: number, targetZ: number): number {
   return Math.atan2(-(targetX - fromX), -(targetZ - fromZ));
+}
+
+export function applyLookDelta(
+  yaw: number,
+  pitch: number,
+  movementX: number,
+  movementY: number,
+): { yaw: number; pitch: number } {
+  const dx = THREE.MathUtils.clamp(movementX, -MAX_MOUSE_STEP, MAX_MOUSE_STEP);
+  const dy = THREE.MathUtils.clamp(movementY, -MAX_MOUSE_STEP, MAX_MOUSE_STEP);
+  return {
+    yaw: yaw - dx * LOOK_SENSITIVITY,
+    pitch: THREE.MathUtils.clamp(pitch - dy * LOOK_SENSITIVITY, -MAX_PITCH, MAX_PITCH),
+  };
 }
 
 export function computeMoveDelta(
@@ -35,79 +51,94 @@ export function computeMoveDelta(
   };
 }
 
-export function createCameraController(camera: THREE.PerspectiveCamera): CameraController {
+export function stepVertical(
+  y: number,
+  velocityY: number,
+  jumpPressed: boolean,
+  delta: number,
+): { y: number; velocityY: number } {
+  const grounded = y <= EYE_HEIGHT + 1e-4 && velocityY <= 0;
+  let nextVel = grounded && jumpPressed ? JUMP_VELOCITY : velocityY;
+  let nextY = y + nextVel * delta;
+  nextVel -= GRAVITY * delta;
+
+  if (nextY <= EYE_HEIGHT) {
+    nextY = EYE_HEIGHT;
+    nextVel = 0;
+  }
+  return { y: nextY, velocityY: nextVel };
+}
+
+export function createCameraController(
+  camera: THREE.PerspectiveCamera,
+  domElement: HTMLElement,
+  canCrossGate: () => boolean = () => true,
+): CameraController {
   camera.rotation.order = 'YXZ';
 
   let yaw = 0;
   let pitch = 0;
-  let lastPointer: { x: number; y: number } | null = null;
-  let edgeDir = 0;
+  let velocityY = 0;
+  let isLocked = false;
   const keys = new Set<string>();
+  const colliders = buildWorldColliders();
+  const controlsTip = document.getElementById('controls-tip');
 
   const applyRotation = () => {
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
   };
 
+  const syncLockUi = () => {
+    isLocked = document.pointerLockElement === domElement;
+    document.body.classList.toggle('pointer-locked', isLocked);
+    if (controlsTip) {
+      controlsTip.textContent = isLocked
+        ? '마우스: 시선 회전 · WASD: 걷기 · Space: 점프 · E: 들어가기(문 열기) · ESC: 마우스 해제'
+        : '화면 클릭: 게임 시선 모드 · 들어가기 버튼 / E: 문 열기 · WASD: 걷기 · Space: 점프';
+    }
+  };
+
   const teleport = (x: number, z: number, lookAtX = x - 5, lookAtZ = 0): void => {
     camera.position.set(x, EYE_HEIGHT, z);
+    velocityY = 0;
     yaw = yawForLookAt(x, z, lookAtX, lookAtZ);
     pitch = 0;
     applyRotation();
   };
 
-  // shortcut: unlocked pointermove + edge-turn avoids browser Pointer Lock prompt; add optional lock if true infinite mouse delta is needed later
-  window.addEventListener('pointermove', (e) => {
-    const target = e.target as HTMLElement | null;
-    if (target?.closest('#hud-bar')) {
-      lastPointer = null;
-      edgeDir = 0;
-      return;
-    }
-
-    if (lastPointer) {
-      const dx = e.clientX - lastPointer.x;
-      const dy = e.clientY - lastPointer.y;
-      yaw -= dx * LOOK_SENSITIVITY;
-      pitch = THREE.MathUtils.clamp(pitch - dy * LOOK_SENSITIVITY, -MAX_PITCH, MAX_PITCH);
-      applyRotation();
-    }
-    lastPointer = { x: e.clientX, y: e.clientY };
-
-    if (e.clientY > 70 && e.clientX < EDGE_ZONE_PX) {
-      edgeDir = 1 - e.clientX / EDGE_ZONE_PX;
-    } else if (e.clientY > 70 && e.clientX > window.innerWidth - EDGE_ZONE_PX) {
-      edgeDir = -((e.clientX - (window.innerWidth - EDGE_ZONE_PX)) / EDGE_ZONE_PX);
-    } else {
-      edgeDir = 0;
+  domElement.addEventListener('click', () => {
+    if (document.pointerLockElement !== domElement) {
+      Promise.resolve(domElement.requestPointerLock?.()).catch(() => {});
     }
   });
 
-  const resetPointer = () => {
-    lastPointer = null;
-    edgeDir = 0;
-  };
-  document.addEventListener('mouseleave', resetPointer);
+  document.addEventListener('pointerlockchange', syncLockUi);
+
+  document.addEventListener('mousemove', (e) => {
+    if (!isLocked) return;
+    const next = applyLookDelta(yaw, pitch, e.movementX, e.movementY);
+    yaw = next.yaw;
+    pitch = next.pitch;
+    applyRotation();
+  });
+
   window.addEventListener('blur', () => {
-    resetPointer();
     keys.clear();
   });
 
   window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') e.preventDefault();
     keys.add(e.code);
   });
   window.addEventListener('keyup', (e) => {
     keys.delete(e.code);
   });
 
+  syncLockUi();
   // 초기 위치: 동문 앞 1인칭 시점
   teleport(COURTYARD.length / 2 + 2.2, 0, 0, 0);
 
   const update = (delta: number): void => {
-    if (edgeDir !== 0) {
-      yaw += edgeDir * EDGE_TURN_SPEED * delta;
-      applyRotation();
-    }
-
     const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? SPRINT_SPEED : WALK_SPEED) * delta;
     const forward =
       (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) -
@@ -118,10 +149,14 @@ export function createCameraController(camera: THREE.PerspectiveCamera): CameraC
 
     if (forward !== 0 || right !== 0) {
       const { dx, dz } = computeMoveDelta(yaw, forward, right, speed);
-      camera.position.x = THREE.MathUtils.clamp(camera.position.x + dx, -34, 38);
-      camera.position.z = THREE.MathUtils.clamp(camera.position.z + dz, -24, 24);
+      const resolved = resolveCollisions(camera.position.x + dx, camera.position.z + dz, colliders, canCrossGate());
+      camera.position.x = resolved.x;
+      camera.position.z = resolved.z;
     }
-    camera.position.y = EYE_HEIGHT;
+
+    const vert = stepVertical(camera.position.y, velocityY, keys.has('Space'), delta);
+    camera.position.y = vert.y;
+    velocityY = vert.velocityY;
   };
 
   return { teleport, update };

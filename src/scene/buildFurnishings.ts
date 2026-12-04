@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { FURNISHINGS } from '../config/dimensions.ts';
+import { buildBronzeAltar, createBronzeMaterials } from './buildBronzeAltar.ts';
+import { buildBronzeLaver } from './buildBronzeLaver.ts';
 
 export interface FurnishingsRefs {
   group: THREE.Group;
@@ -33,96 +35,16 @@ export function buildFurnishings(): FurnishingsRefs {
   const group = new THREE.Group();
   group.name = 'furnishings';
 
-  const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x8f592c, roughness: 0.42, metalness: 0.75 });
-  const darkBronzeMat = new THREE.MeshStandardMaterial({ color: 0x57361d, roughness: 0.55, metalness: 0.65 });
+  const bronze = createBronzeMaterials();
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xe3b647, roughness: 0.25, metalness: 0.9 });
   const breadMat = new THREE.MeshStandardMaterial({ color: 0xd49c56, roughness: 0.85 });
 
   // 1. 번제단 (Bronze Altar: 5×5×3 규빗 = 2.25×2.25×1.35m)
-  const altarCfg = FURNISHINGS.bronzeAltar;
-  const altarGroup = new THREE.Group();
-  altarGroup.position.set(altarCfg.pos.x, 0, altarCfg.pos.z);
-
-  const altarBody = new THREE.Mesh(
-    new THREE.BoxGeometry(altarCfg.sizeX, altarCfg.height, altarCfg.sizeZ),
-    bronzeMat,
-  );
-  altarBody.position.y = altarCfg.height / 2;
-  altarBody.castShadow = true;
-  altarBody.receiveShadow = true;
-  altarGroup.add(altarBody);
-
-  // 번제단 상단 테두리 + 놋 그물/숯불
-  const embers = new THREE.Mesh(
-    new THREE.BoxGeometry(altarCfg.sizeX - 0.28, 0.08, altarCfg.sizeZ - 0.28),
-    new THREE.MeshStandardMaterial({
-      color: 0x3b180c,
-      emissive: 0xc2380a,
-      emissiveIntensity: 0.9,
-      roughness: 0.9,
-    }),
-  );
-  embers.position.y = altarCfg.height + 0.01;
-  altarGroup.add(embers);
-
-  // 번제단 허리 놋 그물 장식 띠
-  const grateBand = new THREE.Mesh(
-    new THREE.BoxGeometry(altarCfg.sizeX + 0.06, 0.14, altarCfg.sizeZ + 0.06),
-    darkBronzeMat,
-  );
-  grateBand.position.y = altarCfg.height * 0.5;
-  altarGroup.add(grateBand);
-
-  // 네 모퉁이 뿔
-  const hx = altarCfg.sizeX / 2 - 0.09;
-  const hz = altarCfg.sizeZ / 2 - 0.09;
-  const hornGeo = new THREE.ConeGeometry(0.11, altarCfg.hornHeight, 6);
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      const horn = new THREE.Mesh(hornGeo, bronzeMat);
-      horn.position.set(sx * hx, altarCfg.height + altarCfg.hornHeight / 2, sz * hz);
-      horn.castShadow = true;
-      altarGroup.add(horn);
-    }
-  }
-  addCarryingPoles(altarGroup, altarCfg.sizeX + 1.4, altarCfg.sizeZ / 2 + 0.1, altarCfg.height * 0.5, bronzeMat);
-
-  // 평상시 잔잔한 번제단 불꽃
-  const altarFlameGroup = new THREE.Group();
-  altarFlameGroup.position.set(0, altarCfg.height + 0.06, 0);
-  const baseFlame = new THREE.Mesh(
-    new THREE.ConeGeometry(0.32, 0.55, 7),
-    new THREE.MeshBasicMaterial({ color: 0xff7b1c, transparent: true, opacity: 0.85 }),
-  );
-  baseFlame.position.y = 0.25;
-  altarFlameGroup.add(baseFlame);
-  const altarLight = new THREE.PointLight(0xff842c, 1.8, 12, 1.6);
-  altarLight.position.y = 0.8;
-  altarFlameGroup.add(altarLight);
-  altarGroup.add(altarFlameGroup);
-
+  const { altarGroup, altarFlameGroup } = buildBronzeAltar(bronze);
   group.add(altarGroup);
 
-  // 2. 물두멍 (Bronze Laver — 성경 치수 미기재, 추정치)
-  const laverCfg = FURNISHINGS.laver;
-  const laverGroup = new THREE.Group();
-  laverGroup.position.set(laverCfg.pos.x, 0, laverCfg.pos.z);
-
-  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.56, 0.22, 20), darkBronzeMat);
-  foot.position.y = 0.11;
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 0.52, 16), bronzeMat);
-  stem.position.y = 0.48;
-  const basin = new THREE.Mesh(new THREE.CylinderGeometry(laverCfg.radius, 0.36, 0.42, 24), bronzeMat);
-  basin.position.y = 0.9;
-  basin.castShadow = true;
-  const water = new THREE.Mesh(
-    new THREE.CircleGeometry(laverCfg.radius - 0.06, 24),
-    new THREE.MeshStandardMaterial({ color: 0x3b86b8, roughness: 0.12, metalness: 0.45 }),
-  );
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = 1.09;
-  laverGroup.add(foot, stem, basin, water);
-  group.add(laverGroup);
+  // 2. 물두멍 (Bronze Laver — 성경 치수 미기재, 추정치 1.36×1.10m)
+  group.add(buildBronzeLaver(bronze));
 
   // 3. 진설병 상 (Table of Showbread: 2×1×1.5 규빗 = 0.90×0.45×0.675m, 성소 북쪽)
   const tableCfg = FURNISHINGS.tableOfShowbread;
