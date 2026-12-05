@@ -9,6 +9,7 @@
     <div id="app">
       <div id="canvas-root"></div>
       <div id="crosshair" aria-hidden="true"></div>
+      <div id="interact-prompt" class="glass" aria-live="polite"></div>
 
       <header id="hud-bar" class="glass">
         <div class="brand">
@@ -16,16 +17,16 @@
         </div>
 
         <div id="quick-nav" class="btn-group" role="group" aria-label="빠른 이동">
-          <button id="gate-toggle-btn" class="btn primary">들어가기</button>
-          <button class="btn subtle" data-jump="gate">동문</button>
-          <button class="btn subtle" data-jump="altar">번제단</button>
-          <button class="btn subtle" data-jump="holy">성소</button>
-          <button class="btn subtle" data-jump="most-holy">지성소</button>
+          <button id="gate-toggle-btn" class="btn primary">문 열기 (E)</button>
+          <button class="btn subtle" data-jump="gate">1 동문</button>
+          <button class="btn subtle" data-jump="altar">2 번제단</button>
+          <button class="btn subtle" data-jump="holy">3 성소</button>
+          <button class="btn subtle" data-jump="most-holy">4 지성소</button>
         </div>
       </header>
 
       <footer id="controls-tip" class="glass">
-        화면 클릭: 게임 시선 모드 · 들어가기 버튼 / E: 문 열기 · WASD: 걷기 · Space: 점프
+        화면 클릭: 게임 시선 모드 · 문 앞에서 E: 열기/닫기 · WASD: 걷기 · 1~4: 빠른 이동
       </footer>
     </div>
     <script type="module" src="/src/main.ts"></script>

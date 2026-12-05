@@ -45,24 +45,8 @@ export function scaleGeometryUV(geometry: THREE.BufferGeometry, uScale: number, 
 
 export function buildBronzeLaver(bronze: BronzeMaterials): THREE.Group {
   const laverCfg = FURNISHINGS.laver;
-  const { colorTex, roughTex } = bronze;
-
-  // 레퍼런스 이미지의 따뜻하고 광택 있는 두드린 동(Copper-Bronze) 재질
-  const copperPolishedMat = new THREE.MeshStandardMaterial({
-    color: 0xee9664,
-    map: colorTex,
-    roughnessMap: roughTex,
-    metalness: 0.88,
-    roughness: 0.22,
-  });
-
-  const copperStandMat = new THREE.MeshStandardMaterial({
-    color: 0xe28654,
-    map: colorTex,
-    roughnessMap: roughTex,
-    metalness: 0.86,
-    roughness: 0.26,
-  });
+  // 번제단과 동일한 청동(구리) 재질을 사용해 성막 뜰 기구 색감 통일
+  const { bronzeMat } = bronze;
 
   const waterMat = new THREE.MeshStandardMaterial({
     color: 0x0b86b8,
@@ -86,7 +70,7 @@ export function buildBronzeLaver(bronze: BronzeMaterials): THREE.Group {
   const FIN_THICKNESS = 0.026;
 
   // (1) 사각 동판 바닥 받침대
-  const basePlate = new THREE.Mesh(new THREE.BoxGeometry(BASE_SIZE, BASE_H, BASE_SIZE), copperStandMat);
+  const basePlate = new THREE.Mesh(new THREE.BoxGeometry(BASE_SIZE, BASE_H, BASE_SIZE), bronzeMat);
   basePlate.position.y = BASE_H / 2;
   basePlate.castShadow = basePlate.receiveShadow = true;
   laverGroup.add(basePlate);
@@ -109,7 +93,7 @@ export function buildBronzeLaver(bronze: BronzeMaterials): THREE.Group {
   finGeo.translate(0, 0, -FIN_THICKNESS / 2);
 
   for (const rotY of [Math.PI / 4, -Math.PI / 4]) {
-    const fin = new THREE.Mesh(finGeo, copperStandMat);
+    const fin = new THREE.Mesh(finGeo, bronzeMat);
     fin.rotation.y = rotY;
     fin.castShadow = fin.receiveShadow = true;
     laverGroup.add(fin);
@@ -140,7 +124,7 @@ export function buildBronzeLaver(bronze: BronzeMaterials): THREE.Group {
 
   const basinGeo = new THREE.LatheGeometry(bowlPts, SEGMENTS);
   scaleGeometryUV(basinGeo, 3.0, 1.5);
-  const basin = new THREE.Mesh(basinGeo, copperPolishedMat);
+  const basin = new THREE.Mesh(basinGeo, bronzeMat);
   basin.castShadow = basin.receiveShadow = true;
   laverGroup.add(basin);
 

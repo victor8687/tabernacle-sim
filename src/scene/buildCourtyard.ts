@@ -1,14 +1,26 @@
 import * as THREE from 'three';
 import { COURTYARD } from '../config/dimensions.ts';
 
-const GATE_ANIM_SPEED = 1.25; // 약 0.8초에 걸쳐 부드럽게 개폐
+const GATE_ANIM_SPEED = 1.8; // 약 0.55초에 걸쳐 부드럽고 경쾌하게 개폐
 
 export interface CourtyardRefs {
   group: THREE.Group;
+  gateTargets: THREE.Object3D[];
   toggleGate: () => boolean;
+  setGateOpen: (open: boolean) => boolean;
   isGateOpen: () => boolean;
   isGatePassable: () => boolean;
   updateGate: (delta: number) => void;
+}
+
+export function isInGateAutoOpenZone(x: number, z: number): boolean {
+  const gateX = COURTYARD.length / 2;
+  return Math.abs(x - gateX) < 2.8 && Math.abs(z) < COURTYARD.gateWidth / 2 - 0.3;
+}
+
+export function isNearGatePromptZone(x: number, z: number): boolean {
+  const gateX = COURTYARD.length / 2;
+  return Math.abs(x - gateX) < 5.6 && Math.abs(z) < COURTYARD.gateWidth / 2 + 0.8;
 }
 
 export function stepGateProgress(current: number, targetOpen: boolean, delta: number): number {
@@ -319,10 +331,12 @@ export function buildCourtyard(): CourtyardRefs {
     rightPivot.scale.set(widthScale, 1, pleatDepth);
   };
 
-  const toggleGate = (): boolean => {
-    gateTargetOpen = !gateTargetOpen;
+  const setGateOpen = (open: boolean): boolean => {
+    gateTargetOpen = open;
     return gateTargetOpen;
   };
+
+  const toggleGate = (): boolean => setGateOpen(!gateTargetOpen);
 
   const updateGate = (delta: number): void => {
     const next = stepGateProgress(gateProgress, gateTargetOpen, delta);
@@ -334,7 +348,9 @@ export function buildCourtyard(): CourtyardRefs {
 
   return {
     group,
+    gateTargets: [leftCurtain, rightCurtain],
     toggleGate,
+    setGateOpen,
     isGateOpen: () => gateTargetOpen,
     isGatePassable: () => gateProgress > 0.55,
     updateGate,

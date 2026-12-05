@@ -61,12 +61,22 @@ export function buildWorldColliders(): Collider[] {
   ];
 }
 
+export interface DoorPassableState {
+  gate: boolean;
+  holyDoor: boolean;
+  innerVeil: boolean;
+}
+
 // 동문 닫힘/열림 상태별 동적 충돌체 (열림 시 양옆으로 접힌 휘장만 충돌 유지)
 const GATE_CLOSED_COLLIDER: Collider = box(COURTYARD.length / 2 + 0.06, 0, 0.08, COURTYARD.gateWidth / 2);
 const GATE_OPEN_COLLIDERS: Collider[] = [
   box(COURTYARD.length / 2 + 0.06, -(2.61 + (4.5 - 2.61) / 2), 0.1, (4.5 - 2.61) / 2),
   box(COURTYARD.length / 2 + 0.06, 2.61 + (4.5 - 2.61) / 2, 0.1, (4.5 - 2.61) / 2),
 ];
+
+// 성소 문 / 지성소 휘장 닫힘 시 중앙 통로 차단 충돌체
+const HOLY_DOOR_CLOSED_COLLIDER: Collider = box(TABERNACLE.eastX, 0, 0.08, 0.82);
+const INNER_VEIL_CLOSED_COLLIDER: Collider = box(TABERNACLE.veilX, 0, 0.08, 0.72);
 
 function pushOutOfCollider(px: number, pz: number, r: number, col: Collider): { x: number; z: number } {
   if (col.kind === 'circle') {
@@ -110,18 +120,25 @@ export function resolveCollisions(
   x: number,
   z: number,
   colliders: readonly Collider[],
-  gatePassable: boolean,
+  doorsPassable: boolean | DoorPassableState,
 ): { x: number; z: number } {
   let px = THREE.MathUtils.clamp(x, -34, 38);
   let pz = THREE.MathUtils.clamp(z, -24, 24);
-  const gateColliders = gatePassable ? GATE_OPEN_COLLIDERS : [GATE_CLOSED_COLLIDER];
+  const state: DoorPassableState =
+    typeof doorsPassable === 'boolean'
+      ? { gate: doorsPassable, holyDoor: doorsPassable, innerVeil: doorsPassable }
+      : doorsPassable;
+
+  const dynamicColliders: Collider[] = state.gate ? [...GATE_OPEN_COLLIDERS] : [GATE_CLOSED_COLLIDER];
+  if (!state.holyDoor) dynamicColliders.push(HOLY_DOOR_CLOSED_COLLIDER);
+  if (!state.innerVeil) dynamicColliders.push(INNER_VEIL_CLOSED_COLLIDER);
 
   // 모서리 교차 지점에서도 매끄럽게 미끄러지도록 2회 반복 해소
   for (let pass = 0; pass < 2; pass++) {
     for (const col of colliders) {
       ({ x: px, z: pz } = pushOutOfCollider(px, pz, PLAYER_RADIUS, col));
     }
-    for (const col of gateColliders) {
+    for (const col of dynamicColliders) {
       ({ x: px, z: pz } = pushOutOfCollider(px, pz, PLAYER_RADIUS, col));
     }
   }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { COURTYARD, EYE_HEIGHT } from '../config/dimensions.ts';
-import { buildWorldColliders, resolveCollisions } from './collision.ts';
+import { buildWorldColliders, resolveCollisions, type DoorPassableState } from './collision.ts';
 
 const LOOK_SENSITIVITY = 0.0022;
 const MAX_PITCH = THREE.MathUtils.degToRad(80);
@@ -72,7 +72,7 @@ export function stepVertical(
 export function createCameraController(
   camera: THREE.PerspectiveCamera,
   domElement: HTMLElement,
-  canCrossGate: () => boolean = () => true,
+  getDoorsPassable: () => DoorPassableState = () => ({ gate: true, holyDoor: true, innerVeil: true }),
 ): CameraController {
   camera.rotation.order = 'YXZ';
 
@@ -93,8 +93,8 @@ export function createCameraController(
     document.body.classList.toggle('pointer-locked', isLocked);
     if (controlsTip) {
       controlsTip.textContent = isLocked
-        ? '마우스: 시선 회전 · WASD: 걷기 · Space: 점프 · E: 들어가기(문 열기) · ESC: 마우스 해제'
-        : '화면 클릭: 게임 시선 모드 · 들어가기 버튼 / E: 문 열기 · WASD: 걷기 · Space: 점프';
+        ? '마우스: 시선 · WASD: 걷기 · 문 앞에서 E: 열기/닫기 · 1~4: 이동 · ESC: 커서'
+        : '화면 클릭: 게임 시선 모드 · 문 앞에서 E: 열기/닫기 · WASD: 걷기 · 1~4: 빠른 이동';
     }
   };
 
@@ -149,7 +149,7 @@ export function createCameraController(
 
     if (forward !== 0 || right !== 0) {
       const { dx, dz } = computeMoveDelta(yaw, forward, right, speed);
-      const resolved = resolveCollisions(camera.position.x + dx, camera.position.z + dz, colliders, canCrossGate());
+      const resolved = resolveCollisions(camera.position.x + dx, camera.position.z + dz, colliders, getDoorsPassable());
       camera.position.x = resolved.x;
       camera.position.z = resolved.z;
     }
